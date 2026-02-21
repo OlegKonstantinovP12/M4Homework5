@@ -9,22 +9,31 @@ import UIKit
 
 protocol MainViewControllerProtocol: AnyObject {
     func navigate(to view: UIViewController)
+    func login()
 }
 
-class MainViewController: UIViewController, MainViewControllerProtocol {
+final class MainViewController: UIViewController {
     
     var presenter: MainViewPresenterProtocol!
-    private lazy var loginButton = StandardButton("Войти", bgColor: .blue, textColor: .white) {[weak self] in
+    private lazy var loginButton = StandardButton("Войти", lineWidth: 2, lineColor: CGColor(red: 0, green: 0, blue: 0, alpha: 1), textColor: .black) {[weak self] in
         guard let self else { return }
-        self.presenter.login()
+                self.presenter.login()
     }
+
     private lazy var registButton = StandardButton("Регистрация", bgColor: .yellow) {[weak self] in
         guard let self else { return }
+        passwordTextField.resignFirstResponder()
         self.presenter.register()
+        
     }
+    
     private lazy var nameTextField = StandardTextField(placeholder: "Введите ваше имя...")
     private lazy var emailTextField = StandardTextField(placeholder: "Введите вашу почту...")
     private lazy var passwordTextField = StandardTextField(placeholder: "Введите пароль...")
+    private lazy var success: UILabel = {
+        $0.text = "Учетная запись зарегистрирована"
+        return $0
+    }(UILabel())
     
     private lazy var rootStackView: UIStackView = {
         $0.translatesAutoresizingMaskIntoConstraints = false
@@ -43,27 +52,37 @@ class MainViewController: UIViewController, MainViewControllerProtocol {
         $0.distribution = .fillProportionally
         return $0
     }(UIStackView())
-
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         setupDelegate()
         setupUI()
         setupConstraints()
-
-
+        print(FileManager.default.urls(for: .documentDirectory, in: .allDomainsMask).first!)
     }
-    
+}
+//MARK: - MainViewControllerProtocol
+extension MainViewController: MainViewControllerProtocol {
     func navigate(to view: UIViewController) {
         navigationController?.pushViewController(view, animated: true)
     }
+    
+    func login() {
+        guard let windowScene = view.window?.windowScene,
+              let window = windowScene.windows.first
+        else { return }
+        window.rootViewController = Assembly.createInitialView()
+        UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve,animations: nil)
+    }
 }
-
+//MARK: - Private methods
 extension MainViewController {
     private func setupDelegate() {
         self.nameTextField.delegate = self
         self.emailTextField.delegate = self
         self.passwordTextField.delegate = self
     }
+    
     private func setupUI() {
         view.backgroundColor = .white
         view.addSubview(rootStackView)
@@ -78,6 +97,7 @@ extension MainViewController {
         self.emailTextField.keyboardType = .emailAddress
         self.passwordTextField.isSecureTextEntry = true
     }
+    
     private func setupConstraints() {
         NSLayoutConstraint.activate([
             rootStackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -87,16 +107,35 @@ extension MainViewController {
         ])
     }
 }
-
+//MARK: - UITextFieldDelegate
 extension MainViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        switch textField {
-        case nameTextField:
-            emailTextField.becomeFirstResponder()
-        case emailTextField:
-            passwordTextField.becomeFirstResponder()
-        default:
-            textField.resignFirstResponder()
+        if let text = textField.text {
+            switch textField {
+            case nameTextField:
+                presenter.name = text
+                emailTextField.becomeFirstResponder()
+            case emailTextField:
+                presenter.email = text
+                passwordTextField.becomeFirstResponder()
+            default:
+                presenter.password = text
+                textField.resignFirstResponder()
+            }
+        }
+        return true
+    }
+    
+    func textFieldDidEndEditing(_ textField: UITextField) {
+        if let text = textField.text {
+            switch textField {
+            case nameTextField:
+                presenter.name = text
+            case emailTextField:
+                presenter.email = text
+            default:
+                presenter.password = text
+            }
         }
     }
 }

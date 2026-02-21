@@ -9,19 +9,21 @@ import UIKit
 
 
 final class Assembly {
-    private static let access = UserDefaultsService()
+    private static let userDefaults = UserDefaultsService()
+    private static let keychain = KeyChainService()
+    private static let storage = FileManagerService()
     
     static func createInitialView() -> UIViewController {
-
-        if access.isLogged {
-            return createLoggedViewController()
+        if userDefaults.isLogged {
+            return UINavigationController(rootViewController: createLoggedViewController())
         } else {
-            return createMainViewController()
+            return UINavigationController(rootViewController: createMainViewController())
         }
     }
+    
     static func createMainViewController() -> UIViewController {
         let mainVC = MainViewController()
-        let presenter = MainViewPresenter(view: mainVC, userDefaults: access)
+        let presenter = MainViewPresenter(view: mainVC, userDefaults: userDefaults, keychain: keychain)
         mainVC.presenter = presenter
         
         return mainVC
@@ -29,7 +31,7 @@ final class Assembly {
     
     static func createAuthViewController() -> UIViewController {
         let authVC = AuthViewController()
-        let presenter = AuthViewPresenter(view: authVC, userDefaults: access)
+        let presenter = AuthViewPresenter(view: authVC, userDefaults: userDefaults, keychain: keychain)
         authVC.presenter = presenter
         
         return authVC
@@ -37,7 +39,7 @@ final class Assembly {
     
     static func createLoggedViewController() -> UIViewController {
         let loggedVC = LoggedViewController()
-        let presenter = LoggedViewPresenter(view: loggedVC)
+        let presenter = LoggedViewPresenter(view: loggedVC, userDefaults: userDefaults, storage: storage)
         loggedVC.presenter = presenter
         
         return loggedVC
