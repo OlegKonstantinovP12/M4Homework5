@@ -10,6 +10,7 @@ import UIKit
 protocol MainViewControllerProtocol: AnyObject {
     func navigate(to view: UIViewController)
     func login()
+    func checkTextField() -> Bool
 }
 
 final class MainViewController: UIViewController {
@@ -17,13 +18,15 @@ final class MainViewController: UIViewController {
     var presenter: MainViewPresenterProtocol!
     private lazy var loginButton = StandardButton("Войти", lineWidth: 2, lineColor: CGColor(red: 0, green: 0, blue: 0, alpha: 1), textColor: .black) {[weak self] in
         guard let self else { return }
-                self.presenter.login()
+        self.presenter.login()
     }
-
+    
     private lazy var registButton = StandardButton("Регистрация", bgColor: .yellow) {[weak self] in
         guard let self else { return }
         passwordTextField.resignFirstResponder()
-        self.presenter.register()
+        if checkTextField() {
+            self.presenter.register()
+        }
         
     }
     
@@ -73,6 +76,15 @@ extension MainViewController: MainViewControllerProtocol {
         else { return }
         window.rootViewController = Assembly.createInitialView()
         UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve,animations: nil)
+    }
+    
+    func checkTextField() -> Bool {
+        if nameTextField.text == "" || emailTextField.text == "" || passwordTextField.text == "" {
+            let alert = StandardAlert.alert(title: "Ошибка", message: "Заполните, пожалуйста, все поля")
+            present(alert, animated: true)
+            return false
+        }
+        return true
     }
 }
 //MARK: - Private methods
