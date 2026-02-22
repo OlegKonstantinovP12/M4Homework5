@@ -8,7 +8,7 @@
 import UIKit
 
 
-enum StandardAlert {
+class StandardAlert {
     static func alert(title: String, message: String, buttonTitle: String = "Ok") -> UIAlertController {
             let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
             let okAction = UIAlertAction(title: buttonTitle, style: .default)
